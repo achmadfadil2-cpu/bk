@@ -1,0 +1,25 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+
+class IzinSiswa extends Model
+{
+    use HasFactory;
+
+    // ✅ TAMBAHKAN INI
+    protected $table = 'izin_siswas';
+
+    protected $fillable = ['tanggal', 'siswa_id', 'jenis_izin', 'alasan', 'jam_keluar', 'jam_pulang', 'status'];
+
+    protected $casts = [
+        'tanggal' => 'date',
+    ];
+
+    public function siswa()
+    {
+        return $this->belongsTo(Siswa::class);
+    }
+}
