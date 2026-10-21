@@ -109,9 +109,12 @@
                             <td colspan="8" class="px-4 py-8 text-center text-gray-500">
                                 <i class="fas fa-users text-4xl mb-2 text-gray-300"></i>
                                 <p>Belum ada data siswa</p>
-                                <a href="{{ route('sync.simandupa.siswa') }}" class="text-primary-600 hover:underline mt-2 inline-block">
-                                    <i class="fas fa-sync-alt mr-1"></i>Sync dari Simandupa
-                                </a>
+                                <form action="{{ route('sync.simandupa.siswa') }}" method="POST" class="inline-block mt-2">
+                                    @csrf
+                                    <button type="submit" class="text-primary-600 hover:underline">
+                                        <i class="fas fa-sync-alt mr-1"></i>Sync dari Simandupa
+                                    </button>
+                                </form>
                             </td>
                         </tr>
                     @endforelse

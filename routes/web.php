@@ -6,7 +6,11 @@ use App\Http\Controllers\LayananBKController;
 use App\Http\Controllers\BukuTamuOrtuController;
 use App\Http\Controllers\IzinSiswaController;
 use App\Http\Controllers\AbsensiController;
+use App\Http\Controllers\ProfileController;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Str;
 
 Route::get('/', function () {
     return redirect()->route('dashboard');
@@ -27,10 +31,28 @@ Route::middleware('auth')->group(function () {
 Route::post('/izin-siswa/{izinSiswa}/approve', [IzinSiswaController::class, 'approve'])->name('izin-siswa.approve');
 Route::post('/izin-siswa/{izinSiswa}/reject', [IzinSiswaController::class, 'reject'])->name('izin-siswa.reject');
 });
-// Route untuk sync manual dari Simandupa
-Route::post('/sync/simandupa/siswa', function() {
-    Artisan::call('sync:simandupa', ['--table' => 'siswa']);
-    return back()->with('success', 'Sinkronisasi siswa dari Simandupa berhasil!');
+// Route untuk sync manual dari Simandupa (wajib login)
+Route::middleware('auth')->post('/sync/simandupa/siswa', function () {
+    set_time_limit(300);
+
+    try {
+        $exit = Artisan::call('sync:simandupa', ['--table' => 'siswa']);
+
+        $summary = collect(explode("\n", Artisan::output()))
+            ->map(fn ($line) => trim($line))
+            ->filter(fn ($line) => preg_match('/Selesai|Gagal/iu', $line))
+            ->implode(' | ');
+    } catch (\Throwable $e) {
+        Log::error('Sinkronisasi siswa dari Simandupa gagal', ['exception' => $e]);
+
+        return back()->with('error', 'Sinkronisasi gagal: ' . Str::limit($e->getMessage(), 200));
+    }
+
+    if ($exit !== 0) {
+        return back()->with('error', 'Sinkronisasi selesai dengan sebagian data gagal. ' . $summary);
+    }
+
+    return back()->with('success', 'Sinkronisasi siswa dari Simandupa berhasil! ' . $summary);
 })->name('sync.simandupa.siswa');
 // Route AJAX untuk load siswa berdasarkan kelas
 Route::get('/api/siswa-by-kelas/{kelas}', function($kelas) {
